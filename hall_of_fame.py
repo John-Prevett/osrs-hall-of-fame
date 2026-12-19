@@ -1,6 +1,6 @@
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import requests
 
 GROUP_ID = os.environ["WOM_GROUP_ID"]
@@ -54,7 +54,8 @@ path = "/v2/groups/" + GROUP_ID + "/gained"
 url = scheme + domain + path
 
 now = datetime.now(timezone.utc)
-sections = [f"**Hall of Fame {now.strftime('%B %Y')}**"]
+report_date = (now.replace(day=1) - timedelta(days=1)) if now.day <= 3 else now
+sections = [f"# 🏆 Hall of Fame — {report_date.strftime('%B %Y')}"]
 
 for boss in BOSSES:
     try:
@@ -84,7 +85,7 @@ for boss in BOSSES:
     time.sleep(3.2)
 
 if len(sections) == 1:
-    sections.append("No boss kills recorded for this period.")
+    sections.append("No activity recorded for this period.")
 
 message_chunk = ""
 for section in sections:
