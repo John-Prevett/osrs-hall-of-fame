@@ -1,5 +1,6 @@
 import os
 import time
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import requests
 
@@ -47,6 +48,8 @@ CUSTOM_NAMES = {
     "clue_scrolls_master": "Clue Scrolls (Master)",
 }
 
+POINTS_BY_RANK = {1: 3, 2: 2, 3: 1}
+
 headers = {"User-Agent": "ClanHallOfFameBot/1.0"}
 scheme = "https" + "://"
 domain = "api.wiseoldman.net"
@@ -56,7 +59,9 @@ url = scheme + domain + path
 now = datetime.now(timezone.utc)
 report_date = (now.replace(day=1) - timedelta(days=1)) if now.day <= 3 else now
 header = f"# 🏆 Hall of Fame — {report_date.strftime('%B %Y')}"
-boss_sections = []
+
+category_sections = []
+player_stats = defaultdict(lambda: {"points": 0, "firsts": 0, "seconds": 0, "thirds": 0})
 
 for boss in BOSSES:
     try:
@@ -73,22 +78,47 @@ for boss in BOSSES:
                 if entry.get("data", {}).get("gained", 0) > 0
             ]
             valid_entries.sort(key=lambda x: x["data"]["gained"], reverse=True)
-            leaders = [
-                f"{i}. {entry['player']['displayName']} ({entry['data']['gained']:,})"
-                for i, entry in enumerate(valid_entries[:3], start=1)
-            ]
+            top_three = valid_entries[:3]
+            
+            leaders = []
+            for i, entry in enumerate(top_three, start=1):
+                name = entry["player"]["displayName"]
+                gained = entry["data"]["gained"]
+                leaders.append(f"{i}. {name} ({gained:,})")
+                
+                player_stats[name]["points"] += POINTS_BY_RANK[i]
+                if i == 1:
+                    player_stats[name]["firsts"] += 1
+                elif i == 2:
+                    player_stats[name]["seconds"] += 1
+                elif i == 3:
+                    player_stats[name]["thirds"] += 1
+
             if leaders:
-                boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title()).removeprefix("The ")
-                boss_sections.append((boss_title, f"**{boss_title}**\n" + "\n".join(leaders)))
+                boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title())
+                category_sections.append(f"**{boss_title}**\n" + "\n".join(leaders))
     except Exception as e:
         print(f"Error fetching {boss}: {e}")
     
     time.sleep(3.2)
 
-boss_sections.sort(key=lambda x: x[0].lower())
-sections = [header] + [section for _, section in boss_sections]
+sections = [header]
 
-if len(sections) == 1:
+if player_stats:
+    ranked_players = sorted(
+        player_stats.items(),
+        key=lambda item: (item[1]["points"], item[1]["firsts"], item[1]["seconds"]),
+        reverse=True
+    )[:3]
+    mvp_lines = [
+        f"{i}. **{name}** — {stats['points']} pts ({stats['firsts']}x 🥇, {stats['seconds']}x 🥈, {stats['thirds']}x 🥉)"
+        for i, (name, stats) in enumerate(ranked_players, start=1)
+    ]
+    sections.append("**👑 Overall Monthly MVPs**\n" + "\n".join(mvp_lines))
+
+if category_sections:
+    sections.extend(category_sections)
+else:
     sections.append("No activity recorded for this period.")
 
 message_chunk = ""
