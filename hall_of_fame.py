@@ -55,7 +55,8 @@ url = scheme + domain + path
 
 now = datetime.now(timezone.utc)
 report_date = (now.replace(day=1) - timedelta(days=1)) if now.day <= 3 else now
-sections = [f"# 🏆 Hall of Fame — {report_date.strftime('%B %Y')}"]
+header = f"# 🏆 Hall of Fame — {report_date.strftime('%B %Y')}"
+boss_sections = []
 
 for boss in BOSSES:
     try:
@@ -77,12 +78,15 @@ for boss in BOSSES:
                 for i, entry in enumerate(valid_entries[:3], start=1)
             ]
             if leaders:
-                boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title())
-                sections.append(f"**{boss_title}**\n" + "\n".join(leaders))
+                boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title()).removeprefix("The ")
+                boss_sections.append((boss_title, f"**{boss_title}**\n" + "\n".join(leaders)))
     except Exception as e:
         print(f"Error fetching {boss}: {e}")
     
     time.sleep(3.2)
+
+boss_sections.sort(key=lambda x: x[0].lower())
+sections = [header] + [section for _, section in boss_sections]
 
 if len(sections) == 1:
     sections.append("No activity recorded for this period.")
