@@ -77,7 +77,7 @@ def update_hardcoded_list(new_bosses):
 
 def get_live_bosses():
     scheme = "https" + "://"
-    raw_host = "https://githubusercontent.com"
+    raw_host = "raw." + "githubusercontent.com"
     repo_path = "/wise-old-man/wise-old-man/master/server/src/types/boss.ts"
     try:
         resp = requests.get(scheme + raw_host + repo_path, timeout=10)
