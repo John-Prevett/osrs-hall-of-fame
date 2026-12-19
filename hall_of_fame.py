@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -7,7 +8,7 @@ import requests
 GROUP_ID = os.environ["WOM_GROUP_ID"]
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 
-BOSSES = [
+FALLBACK_BOSSES = [
     "abyssal_sire", "alchemical_hydra", "amoxliatl", "araxxor", "artio",
     "barrows_chests", "brutus", "bryophyta", "callisto", "calvarion", "cerberus",
     "chambers_of_xeric", "chambers_of_xeric_challenge_mode", "chaos_elemental",
@@ -23,7 +24,10 @@ BOSSES = [
     "the_leviathan", "the_royal_titans", "the_whisperer", "theatre_of_blood",
     "theatre_of_blood_hard_mode", "thermonuclear_smoke_devil", "tombs_of_amascut",
     "tombs_of_amascut_expert", "tzkal_zuk", "tztok_jad", "vardorvis",
-    "venenatis", "vetion", "vorkath", "wintertodt", "yama", "zalcano", "zulrah",
+    "venenatis", "vetion", "vorkath", "wintertodt", "yama", "zalcano", "zulrah"
+]
+
+EXTRA_METRICS = [
     "collections_logged", "clue_scrolls_all", "clue_scrolls_beginner",
     "clue_scrolls_easy", "clue_scrolls_medium", "clue_scrolls_hard",
     "clue_scrolls_elite", "clue_scrolls_master"
@@ -48,6 +52,24 @@ CUSTOM_NAMES = {
     "clue_scrolls_master": "Clue Scrolls (Master)",
 }
 
+def get_live_bosses():
+    scheme = "https" + "://"
+    raw_host = "https://githubusercontent.com"
+    repo_path = "/wise-old-man/wise-old-man/master/server/src/types/boss.ts"
+    try:
+        resp = requests.get(scheme + raw_host + repo_path, timeout=10)
+        if resp.status_code == 200:
+            match = re.search(r"BOSSES\s*=\s*\[(.*?)\]", resp.text, re.DOTALL)
+            if match:
+                parsed = re.findall(r"['\"]([a-z0-9_]+)['\"]", match.group(1))
+                if len(parsed) >= 60:
+                    print(f"Loaded {len(parsed)} bosses dynamically from WOM GitHub.")
+                    return parsed
+    except Exception as e:
+        print(f"Could not fetch live boss list, using fallback: {e}")
+    return FALLBACK_BOSSES
+
+METRICS = get_live_bosses() + EXTRA_METRICS
 POINTS_BY_RANK = {1: 3, 2: 2, 3: 1}
 
 headers = {"User-Agent": "ClanHallOfFameBot/1.0"}
@@ -63,7 +85,7 @@ header = f"# 🏆 Hall of Fame — {report_date.strftime('%B %Y')}"
 category_sections = []
 player_stats = defaultdict(lambda: {"points": 0, "firsts": 0, "seconds": 0, "thirds": 0})
 
-for boss in BOSSES:
+for boss in METRICS:
     try:
         res = requests.get(
             url,
