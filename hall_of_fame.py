@@ -22,7 +22,10 @@ BOSSES = [
     "theatre_of_blood", "theatre_of_blood_hard_mode", "thermonuclear_smoke_devil",
     "tombs_of_amascut", "tombs_of_amascut_expert", "tzkal_zuk", "tztok_jad",
     "vardorvis", "venenatis", "vetion", "vorkath", "wintertodt", "yama",
-    "zalcano", "zulrah"
+    "zalcano", "zulrah",
+    "collections_logged", "clue_scrolls_all", "clue_scrolls_beginner",
+    "clue_scrolls_easy", "clue_scrolls_medium", "clue_scrolls_hard",
+    "clue_scrolls_elite", "clue_scrolls_master"
 ]
 
 CUSTOM_NAMES = {
@@ -34,6 +37,14 @@ CUSTOM_NAMES = {
     "tombs_of_amascut_expert": "Tombs of Amascut (Expert)",
     "tzkal_zuk": "TzKal-Zuk",
     "tztok_jad": "TzTok-Jad",
+    "collections_logged": "Collection Log Slots",
+    "clue_scrolls_all": "Clue Scrolls (All)",
+    "clue_scrolls_beginner": "Clue Scrolls (Beginner)",
+    "clue_scrolls_easy": "Clue Scrolls (Easy)",
+    "clue_scrolls_medium": "Clue Scrolls (Medium)",
+    "clue_scrolls_hard": "Clue Scrolls (Hard)",
+    "clue_scrolls_elite": "Clue Scrolls (Elite)",
+    "clue_scrolls_master": "Clue Scrolls (Master)",
 }
 
 headers = {"User-Agent": "ClanHallOfFameBot/1.0"}
