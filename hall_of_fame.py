@@ -116,6 +116,22 @@ if player_stats:
     ]
     sections.append("**👑 Overall Monthly MVPs**\n" + "\n".join(mvp_lines))
 
+    medal_lines = []
+    for medal_key, label in [
+        ("firsts", "🥇 Most 1st Places"),
+        ("seconds", "🥈 Most 2nd Places"),
+        ("thirds", "🥉 Most 3rd Places"),
+    ]:
+        max_count = max(stats[medal_key] for stats in player_stats.values())
+        if max_count > 0:
+            winners = [
+                f"**{name}**" for name, stats in sorted(player_stats.items())
+                if stats[medal_key] == max_count
+            ]
+            medal_lines.append(f"{label}: {', '.join(winners)} ({max_count})")
+    if medal_lines:
+        sections.append("**🎖️ Medal Leaders**\n" + "\n".join(medal_lines))
+
 if category_sections:
     sections.extend(category_sections)
 else:
