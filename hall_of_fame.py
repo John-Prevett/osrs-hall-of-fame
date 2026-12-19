@@ -52,6 +52,13 @@ CUSTOM_NAMES = {
     "clue_scrolls_master": "Clue Scrolls (Master)",
 }
 
+def get_display_title(metric):
+    if metric in CUSTOM_NAMES:
+        title = CUSTOM_NAMES[metric]
+    else:
+        title = metric.replace("_", " ").title()
+    return re.sub(r"^the\s+", "", title, flags=re.IGNORECASE)
+
 def update_hardcoded_list(new_bosses):
     try:
         with open(__file__, "r", encoding="utf-8") as f:
@@ -94,7 +101,8 @@ def get_live_bosses():
         print(f"Could not fetch live boss list, using fallback: {e}")
     return FALLBACK_BOSSES
 
-METRICS = get_live_bosses() + EXTRA_METRICS
+sorted_bosses = sorted(get_live_bosses(), key=lambda b: get_display_title(b).lower())
+METRICS = sorted_bosses + EXTRA_METRICS
 POINTS_BY_RANK = {1: 3, 2: 2, 3: 1}
 
 headers = {"User-Agent": "ClanHallOfFameBot/1.0"}
@@ -142,7 +150,7 @@ for boss in METRICS:
                     player_stats[name]["thirds"] += 1
 
             if leaders:
-                boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title())
+                boss_title = get_display_title(boss)
                 category_sections.append(f"**{boss_title}**\n" + "\n".join(leaders))
     except Exception as e:
         print(f"Error fetching {boss}: {e}")
