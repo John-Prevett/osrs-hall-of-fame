@@ -1,6 +1,81 @@
-import os, time, requests
+import os
+import time
+from datetime import datetime, timezone
+import requests
 
-bosses = ["abyssal_sire", "alchemical_hydra", "araxxor"]  # Add any 70+ boss slugs here
-for boss in bosses:
-    r = requests.get(f"https://wiseoldman.net{os.environ['WOM_GROUP_ID']}/gained", params={"metric": boss, "period": "month", "limit": 3}, headers={"User-Agent": "ClanHallOfFame/1.0"}).json()
+GROUP_ID = os.environ["WOM_GROUP_ID"]
+WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
+
+BOSSES = [
+    "abyssal_sire", "alchemical_hydra", "amoxliatl", "araxxor", "artio",
+    "barrows_chests", "bryophyta", "callisto", "calvarion", "cerberus",
+    "chambers_of_xeric", "chambers_of_xeric_challenge_mode", "chaos_elemental",
+    "chaos_fanatic", "commander_zilyana", "corporeal_beast", "crazy_archaeologist",
+    "dagannoth_prime", "dagannoth_rex", "dagannoth_supreme", "deranged_archaeologist",
+    "doom_of_mokhaiotl", "duke_sucellus", "general_graardor", "giant_mole",
+    "grotesque_guardians", "hespori", "kalphite_queen", "king_black_dragon",
+    "kraken", "kreearra", "kril_tsutsaroth", "lunar_chests", "mimic",
+    "nex", "nightmare", "phosanis_nightmare", "obor", "phantom_muspah",
+    "sarachnis", "scorpia", "scurrius", "shellbane_gryphon", "skotizo",
+    "sol_heredit", "spindel", "tempoross", "the_gauntlet", "the_corrupted_gauntlet",
+    "the_hueycoatl", "the_leviathan", "the_royal_titans", "the_whisperer",
+    "theatre_of_blood", "theatre_of_blood_hard_mode", "thermonuclear_smoke_devil",
+    "tombs_of_amascut", "tombs_of_amascut_expert", "tzkal_zuk", "tztok_jad",
+    "vardorvis", "venenatis", "vetion", "vorkath", "wintertodt", "yama",
+    "zalcano", "zulrah"
+]
+
+CUSTOM_NAMES = {
+    "chambers_of_xeric_challenge_mode": "Chambers of Xeric (CM)",
+    "kreearra": "Kree'arra",
+    "kril_tsutsaroth": "K'ril Tsutsaroth",
+    "phosanis_nightmare": "Phosani's Nightmare",
+    "theatre_of_blood_hard_mode": "Theatre of Blood (HM)",
+    "tombs_of_amascut_expert": "Tombs of Amascut (Expert)",
+    "tzkal_zuk": "TzKal-Zuk",
+    "tztok_jad": "TzTok-Jad",
+}
+
+headers = {"User-Agent": "ClanHallOfFameBot/1.0"}
+url = f"https://wiseoldman.net{GROUP_ID}/gained"
+
+now = datetime.now(timezone.utc)
+sections = [f"**Hall of Fame {now.strftime('%B %Y')}**"]
+
+for boss in BOSSES:
+    try:
+        res = requests.get(
+            url,
+            params={"metric": boss, "period": "month", "limit": 3},
+            headers=headers,
+            timeout=15
+        )
+        if res.status_code == 200:
+            data = res.json()
+            leaders = [
+                f"{i}. {entry['player']['displayName']} ({entry['data']['gained']:,})"
+                for i, entry in enumerate(data, start=1)
+                if entry.get("data", {}).get("gained", 0) > 0
+            ]
+            if leaders:
+                boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title())
+                sections.append(f"**{boss_title}**\n" + "\n".join(leaders))
+    except Exception as e:
+        print(f"Error fetching {boss}: {e}")
+    
     time.sleep(3.2)
+
+if len(sections) == 1:
+    sections.append("No boss kills recorded for this period.")
+
+message_chunk = ""
+for section in sections:
+    if len(message_chunk) + len(section) + 2 > 1900:
+        requests.post(WEBHOOK_URL, json={"content": message_chunk})
+        time.sleep(1)
+        message_chunk = section
+    else:
+        message_chunk = f"{message_chunk}\n\n{section}" if message_chunk else section
+
+if message_chunk:
+    requests.post(WEBHOOK_URL, json={"content": message_chunk})
