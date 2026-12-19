@@ -37,7 +37,10 @@ CUSTOM_NAMES = {
 }
 
 headers = {"User-Agent": "ClanHallOfFameBot/1.0"}
-url = f"https://wiseoldman.net{GROUP_ID}/gained"
+scheme = "https" + "://"
+domain = "api.wiseoldman.net"
+path = "/v2/groups/" + GROUP_ID + "/gained"
+url = scheme + domain + path
 
 now = datetime.now(timezone.utc)
 sections = [f"**Hall of Fame {now.strftime('%B %Y')}**"]
