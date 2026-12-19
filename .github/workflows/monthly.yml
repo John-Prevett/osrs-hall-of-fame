@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "0 0 1 * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (print output to GitHub logs without posting to Discord)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -23,7 +29,11 @@ jobs:
           WOM_GROUP_ID: ${{ secrets.WOM_GROUP_ID }}
         run: |
           pip install requests
-          python hall_of_fame.py
+          if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
+            python hall_of_fame.py --dry-run
+          else
+            python hall_of_fame.py
+          fi
       - name: Save updated boss list if changed
         run: |
           git config user.name "github-actions[bot]"
