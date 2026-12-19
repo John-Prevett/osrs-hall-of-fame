@@ -52,6 +52,29 @@ CUSTOM_NAMES = {
     "clue_scrolls_master": "Clue Scrolls (Master)",
 }
 
+def update_hardcoded_list(new_bosses):
+    try:
+        with open(__file__, "r", encoding="utf-8") as f:
+            content = f.read()
+        formatted_items = ",\n    ".join(
+            ", ".join(f'"{b}"' for b in new_bosses[i:i+5])
+            for i in range(0, len(new_bosses), 5)
+        )
+        replacement = f"FALLBACK_BOSSES = [\n    {formatted_items}\n]"
+        updated_content = re.sub(
+            r"FALLBACK_BOSSES\s*=\s*\[.*?\]",
+            replacement,
+            content,
+            count=1,
+            flags=re.DOTALL
+        )
+        if updated_content != content:
+            with open(__file__, "w", encoding="utf-8") as f:
+                f.write(updated_content)
+            print("Updated FALLBACK_BOSSES in hall_of_fame.py!")
+    except Exception as e:
+        print(f"Could not update hardcoded list: {e}")
+
 def get_live_bosses():
     scheme = "https" + "://"
     raw_host = "https://githubusercontent.com"
@@ -64,6 +87,8 @@ def get_live_bosses():
                 parsed = re.findall(r"['\"]([a-z0-9_]+)['\"]", match.group(1))
                 if len(parsed) >= 60:
                     print(f"Loaded {len(parsed)} bosses dynamically from WOM GitHub.")
+                    if set(parsed) != set(FALLBACK_BOSSES):
+                        update_hardcoded_list(parsed)
                     return parsed
     except Exception as e:
         print(f"Could not fetch live boss list, using fallback: {e}")
