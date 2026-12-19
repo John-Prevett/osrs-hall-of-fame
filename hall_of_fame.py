@@ -1,3 +1,4 @@
+import argparse
 import os
 import re
 import time
@@ -5,8 +6,19 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import requests
 
+parser = argparse.ArgumentParser(description="Generate Wise Old Man Hall of Fame report.")
+parser.add_argument(
+    "--dry-run",
+    action="store_true",
+    help="Print the formatted output to the terminal instead of posting to Discord."
+)
+args = parser.parse_args()
+
 GROUP_ID = os.environ["WOM_GROUP_ID"]
-WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
+WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK", "")
+
+if not args.dry_run and not WEBHOOK_URL:
+    raise KeyError("DISCORD_WEBHOOK environment variable is required unless running with --dry-run.")
 
 FALLBACK_BOSSES = [
     "abyssal_sire", "alchemical_hydra", "amoxliatl", "araxxor", "artio",
@@ -37,7 +49,8 @@ CUSTOM_NAMES = {
     "chambers_of_xeric_challenge_mode": "Chambers of Xeric (CM)",
     "kreearra": "Kree'arra",
     "kril_tsutsaroth": "K'ril Tsutsaroth",
-    "phosanis_nightmare": "Phosani's Nightmare",
+    "phosanis_nightmare": "Nightmare (Phosani's)",
+    "the_corrupted_gauntlet": "Gauntlet (Corrupted)",
     "theatre_of_blood_hard_mode": "Theatre of Blood (HM)",
     "tombs_of_amascut_expert": "Tombs of Amascut (Expert)",
     "tzkal_zuk": "TzKal-Zuk",
@@ -56,7 +69,25 @@ def get_display_title(metric):
     if metric in CUSTOM_NAMES:
         title = CUSTOM_NAMES[metric]
     else:
-        title = metric.replace("_", " ").title()
+        title = re.sub(r"^the_", "", metric, flags=re.IGNORECASE)
+
+        suffix_patterns = {
+            r"_challenge_mode$": " (CM)",
+            r"_hard_mode$": " (HM)",
+            r"_expert$": " (Expert)",
+            r"_corrupted$": " (Corrupted)",
+            r"_awakened$": " (Awakened)",
+        }
+
+        suffix = ""
+        for pattern, label in suffix_patterns.items():
+            if re.search(pattern, title, flags=re.IGNORECASE):
+                title = re.sub(pattern, "", title, flags=re.IGNORECASE)
+                suffix = label
+                break
+
+        title = title.replace("_", " ").title() + suffix
+
     return re.sub(r"^the\s+", "", title, flags=re.IGNORECASE)
 
 def update_hardcoded_list(new_bosses):
@@ -100,6 +131,14 @@ def get_live_bosses():
     except Exception as e:
         print(f"Could not fetch live boss list, using fallback: {e}")
     return FALLBACK_BOSSES
+
+def send_or_preview(chunk, chunk_num, is_dry_run):
+    if is_dry_run:
+        print(f"\n{'=' * 20} DISCORD MESSAGE #{chunk_num} ({len(chunk)} chars) {'=' * 20}\n")
+        print(chunk)
+    else:
+        requests.post(WEBHOOK_URL, json={"content": chunk})
+        time.sleep(1)
 
 sorted_bosses = sorted(get_live_bosses(), key=lambda b: get_display_title(b).lower())
 METRICS = sorted_bosses + EXTRA_METRICS
@@ -193,13 +232,14 @@ else:
     sections.append("No activity recorded for this period.")
 
 message_chunk = ""
+chunk_count = 1
 for section in sections:
     if len(message_chunk) + len(section) + 2 > 1900:
-        requests.post(WEBHOOK_URL, json={"content": message_chunk})
-        time.sleep(1)
+        send_or_preview(message_chunk, chunk_count, args.dry_run)
+        chunk_count += 1
         message_chunk = section
     else:
         message_chunk = f"{message_chunk}\n\n{section}" if message_chunk else section
 
 if message_chunk:
-    requests.post(WEBHOOK_URL, json={"content": message_chunk})
+    send_or_preview(message_chunk, chunk_count, args.dry_run)
