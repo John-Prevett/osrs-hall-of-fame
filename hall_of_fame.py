@@ -55,10 +55,14 @@ for boss in BOSSES:
         )
         if res.status_code == 200:
             data = res.json()
+            valid_entries = [
+                entry for entry in data
+                if entry.get("data", {}).get("gained", 0) > 0
+            ]
+            valid_entries.sort(key=lambda x: x["data"]["gained"], reverse=True)
             leaders = [
                 f"{i}. {entry['player']['displayName']} ({entry['data']['gained']:,})"
-                for i, entry in enumerate(data, start=1)
-                if entry.get("data", {}).get("gained", 0) > 0
+                for i, entry in enumerate(valid_entries[:3], start=1)
             ]
             if leaders:
                 boss_title = CUSTOM_NAMES.get(boss, boss.replace("_", " ").title())
